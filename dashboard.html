@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ParkSense Bengaluru — Parking Intelligence Command</title>
+
+<!-- Leaflet (map). CDN for tiles/lib only; ALL analytics use the provided dataset. -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+<!-- Distinctive type: Archivo (condensed display) + IBM Plex Mono (readouts) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800;900&family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- data (embedded copy for file:// ; falls back to fetch when served) -->
+<script src="dashboard_data.js"></script>
+
+<style>
+:root{
+  --bg:#0a0e16; --panel:#111722; --panel2:#161e2c; --line:#243044;
+  --ink:#e7edf6; --mut:#7e8da6; --dim:#54627b;
+  --amber:#f6a821; --amber-d:#b87708;
+  --crit:#ff4d4d; --high:#f59e0b; --med:#eab308; --low:#34d399;
+  --teal:#2dd4bf; --grid:rgba(255,255,255,.03);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(246,168,33,.06), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(45,212,191,.05), transparent 60%),
+    var(--bg);
+  color:var(--ink); font-family:'Archivo Narrow',sans-serif;
+  overflow:hidden; letter-spacing:.2px;
+}
+.mono{font-family:'IBM Plex Mono',monospace}
+/* faint engineering grid overlay for the command-center feel */
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),
+                   linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:46px 46px;
+}
+
+/* ---------- layout ---------- */
+#app{position:fixed; inset:0; display:grid;
+  grid-template-columns:330px 1fr 360px; grid-template-rows:64px 1fr;
+  grid-template-areas:"top top top" "left map right"; z-index:1}
+header{grid-area:top; display:flex; align-items:center; gap:18px;
+  padding:0 20px; border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#0d131e,#0a0e16)}
+.brand{display:flex; align-items:baseline; gap:10px}
+.brand b{font-family:'Archivo';font-weight:900;font-size:22px;letter-spacing:-.5px}
+.brand .pk{color:var(--amber)}
+.brand small{color:var(--dim);font-size:11px;text-transform:uppercase;
+  letter-spacing:2px}
+.tag{margin-left:auto;display:flex;gap:18px;align-items:center}
+.tag .kpi{text-align:right;line-height:1.05}
+.tag .kpi .v{font-family:'IBM Plex Mono';font-weight:600;font-size:18px;color:var(--ink)}
+.tag .kpi .l{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1.5px}
+.live{display:flex;align-items:center;gap:7px;color:var(--low);font-size:11px;
+  text-transform:uppercase;letter-spacing:1.5px;font-family:'IBM Plex Mono'}
+.live .dot{width:8px;height:8px;border-radius:50%;background:var(--low);
+  box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}
+  70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 transparent}}
+
+aside{overflow:auto;display:flex;flex-direction:column}
+#left{grid-area:left;border-right:1px solid var(--line);background:var(--panel)}
+#right{grid-area:right;border-left:1px solid var(--line);background:var(--panel)}
+#map{grid-area:map;position:relative;background:#0c1018}
+
+.sect{padding:14px 16px;border-bottom:1px solid var(--line)}
+.sect h3{font-family:'Archivo';font-weight:800;font-size:12px;
+  text-transform:uppercase;letter-spacing:2px;color:var(--mut);margin-bottom:12px;
+  display:flex;align-items:center;gap:8px}
+.sect h3::before{content:"";width:14px;height:2px;background:var(--amber)}
+
+/* tier legend chips */
+.tiers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tchip{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:7px;
+  background:var(--panel2);border:1px solid var(--line);cursor:pointer;
+  transition:.15s;user-select:none}
+.tchip:hover{border-color:var(--mut);transform:translateY(-1px)}
+.tchip.off{opacity:.32}
+.tchip .sq{width:11px;height:11px;border-radius:3px}
+.tchip .n{margin-left:auto;font-family:'IBM Plex Mono';font-weight:600}
+.tchip .t{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--mut)}
+
+/* hourly profile bars */
+.hours{display:flex;align-items:flex-end;gap:2px;height:64px;margin-top:4px}
+.hours .b{flex:1;background:linear-gradient(180deg,var(--amber),var(--amber-d));
+  border-radius:2px 2px 0 0;min-height:2px;position:relative;transition:.2s}
+.hours .b.rush{background:linear-gradient(180deg,var(--crit),#9b1c1c)}
+.hours .b:hover{filter:brightness(1.3)}
+.hlab{display:flex;justify-content:space-between;color:var(--dim);
+  font-size:9px;font-family:'IBM Plex Mono';margin-top:4px}
+
+/* station list */
+.stations{display:flex;flex-direction:column}
+.srow{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;
+  border-bottom:1px solid rgba(36,48,68,.5);transition:.12s}
+.srow:hover{background:var(--panel2)}
+.srow.active{background:linear-gradient(90deg,rgba(246,168,33,.14),transparent);
+  box-shadow:inset 3px 0 0 var(--amber)}
+.srow .nm{flex:1;font-weight:600;font-size:13px}
+.srow .meta{font-family:'IBM Plex Mono';font-size:11px;color:var(--mut);text-align:right;line-height:1.3}
+.srow .meta b{color:var(--ink)}
+.srow .crit{color:var(--crit);font-weight:600}
+
+/* priority queue (right) */
+.queue{display:flex;flex-direction:column}
+.qrow{padding:11px 16px;border-bottom:1px solid rgba(36,48,68,.5);cursor:pointer;
+  display:grid;grid-template-columns:auto 1fr auto;gap:11px;align-items:center;transition:.12s}
+.qrow:hover{background:var(--panel2)}
+.qrow.sel{background:linear-gradient(90deg,transparent,rgba(45,212,191,.1));
+  box-shadow:inset -3px 0 0 var(--teal)}
+.rank{font-family:'IBM Plex Mono';font-weight:600;color:var(--dim);font-size:12px;width:26px}
+.qbody .id{font-family:'IBM Plex Mono';font-size:12px;color:var(--mut)}
+.qbody .vn{font-size:13px;font-weight:600;line-height:1.2}
+.qbody .st{font-size:11px;color:var(--dim)}
+.score{text-align:right}
+.score .s{font-family:'IBM Plex Mono';font-weight:600;font-size:17px}
+.score .badge{font-size:9px;text-transform:uppercase;letter-spacing:1px;
+  padding:1px 6px;border-radius:4px;font-weight:700}
+
+/* detail panel */
+#detail{padding:0}
+.dhead{padding:16px;background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border-bottom:1px solid var(--line)}
+.dhead .top{display:flex;justify-content:space-between;align-items:flex-start}
+.dhead .ttl{font-family:'Archivo';font-weight:800;font-size:20px;line-height:1.1}
+.dhead .sub{color:var(--mut);font-size:12px;margin-top:3px}
+.bigscore{font-family:'IBM Plex Mono';font-weight:600;font-size:34px;line-height:1}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+.cell{background:var(--panel);padding:12px 14px}
+.cell .l{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:var(--dim)}
+.cell .v{font-family:'IBM Plex Mono';font-weight:600;font-size:16px;margin-top:3px}
+.rec{padding:14px 16px}
+.rec .deploy{display:flex;gap:12px;margin-bottom:14px}
+.dep{flex:1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+  padding:12px;text-align:center}
+.dep .n{font-family:'IBM Plex Mono';font-weight:600;font-size:26px;color:var(--amber)}
+.dep .l{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin-top:2px}
+.win{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:7px;
+  background:var(--panel2);border:1px solid var(--line);margin-bottom:7px}
+.win .day{font-family:'IBM Plex Mono';font-weight:600;width:34px;color:var(--teal)}
+.win .time{font-family:'IBM Plex Mono';font-size:13px}
+.win .bar{flex:1;height:5px;background:#0a0e16;border-radius:3px;overflow:hidden}
+.win .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--amber),var(--crit))}
+.empty{padding:40px 20px;text-align:center;color:var(--dim);font-size:13px}
+.why{font-size:11px;color:var(--dim);line-height:1.5;padding:0 16px 16px}
+.why b{color:var(--mut)}
+
+/* map overlays */
+.maptag{position:absolute;z-index:500;font-family:'IBM Plex Mono';font-size:10px;
+  color:var(--dim);background:rgba(10,14,22,.8);padding:5px 9px;border-radius:6px;
+  border:1px solid var(--line);text-transform:uppercase;letter-spacing:1px}
+.maptag.tl{top:12px;left:12px}.maptag.bl{bottom:22px;left:12px}
+.leaflet-container{background:#0c1018;font-family:'IBM Plex Mono'}
+.hsmark{border-radius:50%;border:2px solid #fff3;box-shadow:0 0 12px rgba(0,0,0,.6)}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#23304699;border-radius:4px}
+.leaflet-popup-content-wrapper{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.leaflet-popup-tip{background:var(--panel2)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <b><span class="pk">PARK</span>SENSE</b>
+      <small>Bengaluru · Illegal-Parking Intelligence</small>
+    </div>
+    <div class="tag">
+      <div class="kpi"><div class="v mono" id="kpiViol">—</div><div class="l">Violations</div></div>
+      <div class="kpi"><div class="v mono" id="kpiHot">—</div><div class="l">Hotspots</div></div>
+      <div class="kpi"><div class="v mono" id="kpiCrit" style="color:var(--crit)">—</div><div class="l">Critical</div></div>
+      <div class="live"><span class="dot"></span><span id="liveLbl">ASTraM feed</span></div>
+    </div>
+  </header>
+
+  <aside id="left">
+    <div class="sect">
+      <h3>Priority Tiers</h3>
+      <div class="tiers" id="tiers"></div>
+    </div>
+    <div class="sect">
+      <h3>Citywide Violation Clock (IST)</h3>
+      <div class="hours" id="hours"></div>
+      <div class="hlab"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+    </div>
+    <div class="sect" style="flex:1;padding:0;display:flex;flex-direction:column">
+      <h3 style="padding:14px 16px 10px">Enforcement Zones <span id="stnAll" style="margin-left:auto;color:var(--teal);cursor:pointer;font-size:10px">ALL ZONES</span></h3>
+      <div class="stations" id="stations"></div>
+    </div>
+  </aside>
+
+  <div id="map">
+    <div class="maptag tl" id="mapScope">ALL ZONES · 258 HOTSPOTS</div>
+    <div class="maptag bl">● critical &nbsp;● high &nbsp;● medium &nbsp;● low &nbsp;|&nbsp; heat = violation density</div>
+  </div>
+
+  <aside id="right">
+    <div class="sect" style="padding-bottom:8px"><h3>Priority Queue</h3></div>
+    <div class="queue" id="queue" style="max-height:42%;overflow:auto"></div>
+    <div id="detail" style="flex:1;overflow:auto;border-top:1px solid var(--line)">
+      <div class="empty">Select a hotspot from the map or queue<br>to see its enforcement plan.</div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const TIER_COLORS={Critical:'#ff4d4d',High:'#f59e0b',Medium:'#eab308',Low:'#34d399'};
+const TIER_ORDER=['Critical','High','Medium','Low'];
+const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let DATA=null, MAP, HEAT, MARKERS=L.layerGroup(), ACTIVE_STATION=null,
+    ACTIVE_TIERS=new Set(TIER_ORDER), SELECTED=null;
+
+function fmt(n){return n.toLocaleString('en-IN')}
+function fhour(h){return String(h).padStart(2,'0')+':00'}
+
+async function boot(){
+  DATA = window.PARKSENSE_DATA || await (await fetch('dashboard_data.json')).json();
+  document.getElementById('kpiViol').textContent=fmt(DATA.meta.total_violations);
+  document.getElementById('kpiHot').textContent=DATA.meta.n_hotspots;
+  document.getElementById('kpiCrit').textContent=DATA.tier_counts.Critical||0;
+  document.getElementById('liveLbl').textContent=DATA.meta.date_range[0]+' → '+DATA.meta.date_range[1];
+  initMap(); renderTiers(); renderHours(); renderStations(); refresh();
+}
+
+function initMap(){
+  MAP=L.map('map',{zoomControl:true,attributionControl:false}).setView([12.97,77.59],12);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+    {maxZoom:19}).addTo(MAP);
+  MARKERS.addTo(MAP);
+}
+
+function renderTiers(){
+  const el=document.getElementById('tiers'); el.innerHTML='';
+  TIER_ORDER.forEach(t=>{
+    const c=DATA.tier_counts[t]||0;
+    const d=document.createElement('div'); d.className='tchip'; d.dataset.t=t;
+    d.innerHTML=`<span class="sq" style="background:${TIER_COLORS[t]}"></span>
+      <span class="t">${t}</span><span class="n">${c}</span>`;
+    d.onclick=()=>{d.classList.toggle('off');
+      if(ACTIVE_TIERS.has(t))ACTIVE_TIERS.delete(t);else ACTIVE_TIERS.add(t);refresh();};
+    el.appendChild(d);
+  });
+}
+
+function renderHours(){
+  const el=document.getElementById('hours'); el.innerHTML='';
+  const mx=Math.max(...DATA.hourly_profile.map(h=>h.pct));
+  const rush=new Set([8,9,10,11,17,18,19,20,21]);
+  DATA.hourly_profile.forEach(h=>{
+    const b=document.createElement('div');
+    b.className='b'+(rush.has(h.hour)?' rush':'');
+    b.style.height=(h.pct/mx*100)+'%';
+    b.title=`${fhour(h.hour)} — ${h.pct}% of violations`;
+    el.appendChild(b);
+  });
+}
+
+function renderStations(){
+  const el=document.getElementById('stations'); el.innerHTML='';
+  DATA.stations.forEach(s=>{
+    const r=document.createElement('div'); r.className='srow'; r.dataset.s=s.dom_station;
+    r.innerHTML=`<div class="nm">${s.dom_station}</div>
+      <div class="meta"><b>${fmt(s.total_volume)}</b> viol · ${s.hotspots} zones<br>
+      ${s.critical?`<span class="crit">${s.critical} critical</span> · `:''}${s.officers_needed} officers</div>`;
+    r.onclick=()=>{ACTIVE_STATION=ACTIVE_STATION===s.dom_station?null:s.dom_station;refresh();};
+    el.appendChild(r);
+  });
+  document.getElementById('stnAll').onclick=()=>{ACTIVE_STATION=null;refresh();};
+}
+
+function visibleHotspots(){
+  return DATA.hotspots.filter(h=>ACTIVE_TIERS.has(h.tier)&&
+    (!ACTIVE_STATION||h.dom_station===ACTIVE_STATION));
+}
+
+function refresh(){
+  const hs=visibleHotspots();
+  // map: heat + markers
+  MARKERS.clearLayers();
+  if(HEAT)MAP.removeLayer(HEAT);
+  HEAT=L.heatLayer(hs.map(h=>[h.lat,h.lon,Math.log1p(h.volume)]),
+    {radius:24,blur:18,maxZoom:14,gradient:{0.2:'#1e3a5f',0.45:'#2dd4bf',0.7:'#f6a821',1:'#ff4d4d'}}).addTo(MAP);
+  hs.forEach(h=>{
+    const rad=6+Math.sqrt(h.volume)/22;
+    const m=L.circleMarker([h.lat,h.lon],{radius:Math.min(rad,26),
+      fillColor:h.color,color:'#fff',weight:1,opacity:.5,fillOpacity:.78,className:'hsmark'});
+    m.on('click',()=>select(h.hotspot_id));
+    m.bindTooltip(`${h.hotspot_id} · ${h.dom_violation}<br>impact ${h.impact_score} · ${fmt(h.volume)} viol`,
+      {direction:'top'});
+    MARKERS.addLayer(m);
+  });
+  if(ACTIVE_STATION&&hs.length){
+    const lat=hs.reduce((a,h)=>a+h.lat,0)/hs.length, lon=hs.reduce((a,h)=>a+h.lon,0)/hs.length;
+    MAP.setView([lat,lon],13);
+  }
+  // scope tag + station highlight
+  document.getElementById('mapScope').textContent=
+    (ACTIVE_STATION?ACTIVE_STATION.toUpperCase():'ALL ZONES')+' · '+hs.length+' HOTSPOTS';
+  document.querySelectorAll('.srow').forEach(r=>
+    r.classList.toggle('active',r.dataset.s===ACTIVE_STATION));
+  renderQueue(hs);
+}
+
+function renderQueue(hs){
+  const el=document.getElementById('queue'); el.innerHTML='';
+  hs.slice().sort((a,b)=>b.impact_score-a.impact_score).slice(0,40).forEach((h,i)=>{
+    const r=document.createElement('div'); r.className='qrow'+(h.hotspot_id===SELECTED?' sel':'');
+    r.dataset.id=h.hotspot_id;
+    r.innerHTML=`<div class="rank">${String(i+1).padStart(2,'0')}</div>
+      <div class="qbody"><div class="id">${h.hotspot_id}</div>
+        <div class="vn">${h.dom_violation}</div><div class="st">${h.dom_station}</div></div>
+      <div class="score"><div class="s" style="color:${h.color}">${h.impact_score}</div>
+        <span class="badge" style="background:${h.color}22;color:${h.color}">${h.tier}</span></div>`;
+    r.onclick=()=>select(h.hotspot_id);
+    el.appendChild(r);
+  });
+}
+
+function select(id){
+  SELECTED=id;
+  const h=DATA.hotspots.find(x=>x.hotspot_id===id); if(!h)return;
+  MAP.setView([h.lat,h.lon],15,{animate:true});
+  document.querySelectorAll('.qrow').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
+  const peakRush=h.rush_share>=0.4;
+  const wins=h.patrol_windows.map((w,i)=>{
+    const span=w.end-w.start;
+    return `<div class="win"><span class="day">${w.day}</span>
+      <span class="time">${fhour(w.start)}–${fhour(w.end)}</span>
+      <span class="bar"><i style="width:${100-i*22}%"></i></span></div>`;
+  }).join('')||'<div class="empty" style="padding:14px">No distinct peak window — steady-state patrol.</div>';
+  document.getElementById('detail').innerHTML=`
+    <div class="dhead"><div class="top">
+      <div><div class="ttl">${h.dom_violation}</div>
+        <div class="sub">${h.hotspot_id} · ${h.dom_station}${h.dom_junction&&!/^no junction/i.test(h.dom_junction)?' · '+h.dom_junction:''}</div></div>
+      <div style="text-align:right"><div class="bigscore" style="color:${h.color}">${h.impact_score}</div>
+        <div class="sub" style="color:${h.color}">${h.tier} priority</div></div>
+    </div></div>
+    <div class="dgrid">
+      <div class="cell"><div class="l">Violations</div><div class="v">${fmt(h.volume)}</div></div>
+      <div class="cell"><div class="l">Avg severity</div><div class="v">${h.severity} / 3.0</div></div>
+      <div class="cell"><div class="l">Rush-hour share</div><div class="v">${Math.round(h.rush_share*100)}%</div></div>
+      <div class="cell"><div class="l">Peak hour</div><div class="v">${fhour(h.peak_hour)}</div></div>
+    </div>
+    <div class="rec">
+      <div class="deploy">
+        <div class="dep"><div class="n">${h.officers}</div><div class="l">Officers</div></div>
+        <div class="dep"><div class="n">${h.patrols_per_day}</div><div class="l">Patrols / day</div></div>
+      </div>
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--mut);margin-bottom:8px">
+        Recommended patrol windows</div>
+      ${wins}
+    </div>
+    <div class="why">Why this rank: <b>${fmt(h.volume)}</b> violations
+      (severity-weighted), <b>${Math.round(h.rush_share*100)}%</b> in rush hours
+      ${peakRush?'(high flow-disruption)':''}, ${/^no junction/i.test(h.dom_junction||'')?'roadside':'<b>at a signalized junction</b>'}.
+      Tier <b>${h.tier}</b> → ${h.officers} officer(s), ${h.patrols_per_day} patrol(s)/day.</div>`;
+}
+
+boot();
+</script>
+</body>
+</html>

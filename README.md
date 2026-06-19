@@ -1,0 +1,91 @@
+# ParkSense Bengaluru — Illegal-Parking Intelligence
+
+**Flipkart Gridlock Hackathon 2.0 — Round 2 (Prototype Phase)**
+**Problem Statement 1:** *Poor Visibility on Parking-Induced Congestion.*
+
+> *How can AI-driven parking intelligence detect illegal parking hotspots and
+> quantify their impact on traffic flow to enable targeted enforcement?*
+
+ParkSense turns Bengaluru Traffic Police's **reactive, patrol-based** parking-violation
+log into a **proactive, prioritized enforcement system**. It detects illegal-parking
+hotspots, scores each one's congestion impact, predicts *when* violations spike, and
+produces a concrete deployment plan (which zone, how many officers, what patrol windows)
+— all surfaced in a single-file control-room dashboard.
+
+---
+
+## What it does
+
+1. **Detects hotspots** — clusters ~298K geo-tagged violations into 258 ranked hotspots.
+2. **Scores congestion impact** — a transparent, data-grounded 0–100 score per hotspot.
+3. **Forecasts risk windows** — a LightGBM model predicts the hour-of-week each hotspot
+   peaks (beats a naive baseline by **46%** on held-out hotspots).
+4. **Recommends enforcement** — officers + patrols/day + specific patrol windows per
+   hotspot, rolled up to a per-police-station view.
+5. **Visualizes it** — `dashboard.html`: a dark "command-center" map dashboard with a
+   violation heat layer, tiered hotspot markers, a priority queue, and per-hotspot
+   action cards. Double-clickable, no server needed.
+
+## Data
+
+- **Source (provided by HackerEarth):** `jan to may police violation_anonymized…csv`
+  — Bengaluru Traffic Police parking-violation log, **298,450 rows**, Nov 2023 → Apr 2024.
+- **Only the provided dataset is used** for all analytics (no external data joins — per
+  the rules). The map uses a standard basemap *tile layer* for display only.
+- The raw 105 MB CSV is the pipeline **input** and is intentionally **not bundled**
+  (the cleaned 8 MB parquet is reproducible from it via `data_clean.py`).
+
+## Pipeline (cache-based data contract)
+
+Scripts are standalone and communicate through frozen artifacts in `cache/`. Run in order:
+
+```bash
+pip install -r requirements.txt
+# place the provided CSV at: ../round 2 dataset/jan to may police violation_anonymized791b166.csv
+python3 data_clean.py   # → cache/violations.parquet      (parse, UTC→IST, geo-filter, severity)
+python3 hotspots.py     # → cache/hotspots.parquet         (~100m grid + DBSCAN clustering)
+python3 impact.py       # → cache/hotspot_scores.parquet   (congestion-impact score 0–100)
+python3 forecast.py     # → cache/risk_windows.parquet     (LightGBM hour×dow risk model)
+python3 enforce.py      # → cache/enforcement_plan.parquet, dashboard_data.json + .js
+open dashboard.html     # the control-room dashboard
+```
+
+Fixed seed (42); rerunning reproduces identical artifacts.
+
+## Methodology notes
+
+- **Severity weighting** (`data_clean.py`): violations that block carriageways/footpaths
+  (`PARKING IN A MAIN ROAD`, `ON FOOTPATH`, `NEAR ROAD CROSSING/BUSTOP`, `DOUBLE PARKING`)
+  weigh more than generic `NO PARKING` — they disrupt flow more.
+- **Hotspots** (`hotspots.py`): bin to a ~100m grid, keep the densest cells (top 10% by
+  weighted volume — they hold 77% of all violations), then DBSCAN-merge adjacent dense
+  cells into organic clusters (a junction isn't a perfect square).
+- **Congestion-Impact Score** (`impact.py`): a legible composite, every constant grounded
+  in the data's own percentiles —
+  `volume × severity × temporal_concentration × junction_factor × recency`, reported as a
+  percentile rank (0–100). Dominated by volume (Spearman ≈ 0.93) but meaningfully reordered
+  by recency and junction factor — so an active, intersection hotspot outranks a stale one.
+- **Risk forecast** (`forecast.py`): LightGBM on `log1p(violation rate)` over the
+  (hotspot × hour × day-of-week) panel, validated by **hotspot-split** (test generalization,
+  not memorization). MAE 0.159 vs naive-mean 0.293.
+- **Enforcement** (`enforce.py`): tier → resourcing is a transparent, defensible map
+  (Critical → 3 officers/4 patrols … Low → 1/1); patrol windows are the model's top
+  predicted-risk slots, merged into readable day/time bands.
+
+## Files
+
+| File | Role |
+|------|------|
+| `data_clean.py` … `enforce.py` | the 5-stage pipeline |
+| `dashboard.html` | self-contained control-room dashboard (the prototype) |
+| `dashboard_data.json` / `.js` | dashboard payload (`.js` = embedded copy for `file://`) |
+| `cache/*.parquet` | frozen intermediate artifacts |
+| `requirements.txt` | dependencies |
+
+## Scalability / real-world path
+
+The pipeline runs on a laptop in seconds and is designed to ingest a live ASTraM feed:
+the same stages run incrementally (append new violations → recompute hotspot scores +
+risk windows nightly), and `dashboard_data.json` is the contract a control-room web app
+or a BTP officer-app API would consume. Hotspot scoring and the forecast model both scale
+linearly with violation volume.
