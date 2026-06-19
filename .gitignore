@@ -15,3 +15,7 @@ _test.html
 
 # superseded original dashboard (kept locally only)
 dashboard_v1_backup.html
+
+# explainer build intermediates (deliverable is the self-contained HTML)
+explainer/_content.json
+explainer/_template.html
