@@ -12,3 +12,6 @@ parksense_source.zip
 _verify*.png
 _sel.html
 _test.html
+
+# superseded original dashboard (kept locally only)
+dashboard_v1_backup.html
