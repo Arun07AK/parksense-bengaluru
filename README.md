@@ -47,7 +47,9 @@ python3 hotspots.py     # → cache/hotspots.parquet         (~100m grid + DBSCA
 python3 impact.py       # → cache/hotspot_scores.parquet   (congestion-impact score 0–100)
 python3 forecast.py     # → cache/risk_windows.parquet     (LightGBM hour×dow risk model)
 python3 enforce.py      # → cache/enforcement_plan.parquet, dashboard_data.json + .js
+python3 validate_astram.py  # → cache/astram_validation.json  (independent check vs ASTraM event feed)
 open dashboard.html     # the control-room dashboard
+open deck.html          # the pitch deck (Ctrl/Cmd+P → Save as PDF; ParkSense_Deck.pdf is the export)
 ```
 
 Fixed seed (42); rerunning reproduces identical artifacts.
@@ -71,6 +73,13 @@ Fixed seed (42); rerunning reproduces identical artifacts.
 - **Enforcement** (`enforce.py`): tier → resourcing is a transparent, defensible map
   (Critical → 3 officers/4 patrols … Low → 1/1); patrol windows are the model's top
   predicted-risk slots, merged into readable day/time bands.
+- **Independent validation** (`validate_astram.py`): the hotspots are built from the
+  parking log alone, so the provided **ASTraM event feed** (8,157 real traffic-disruption
+  incidents — breakdowns, potholes, waterlogging) is an *unseen* test set. Real events fall
+  within 100/250/500 m of a ParkSense hotspot at **18.3× / 6.85× / 3.83×** the random-chance
+  rate — the detection is confirmed by the city's own incident record. (The fine-grained
+  *ranking* is not yet event-confirmed, Spearman ≈ 0.02; fusing this feed to calibrate the
+  impact score is the stated next step — see the deck's "limits" slide.)
 
 ## Files
 

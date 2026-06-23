@@ -1,0 +1,33 @@
+{
+  "n_events_total": 8173,
+  "n_events_geo": 8157,
+  "median_dist_real_m": 451.6,
+  "median_dist_null_m": 1681.1,
+  "rings": {
+    "100": {
+      "real_pct": 13.4,
+      "null_pct": 0.7,
+      "lift": 18.27
+    },
+    "250": {
+      "real_pct": 31.0,
+      "null_pct": 4.5,
+      "lift": 6.85
+    },
+    "500": {
+      "real_pct": 53.6,
+      "null_pct": 14.0,
+      "lift": 3.83
+    }
+  },
+  "tier_intensity_per_hotspot": {
+    "Critical": 7.31,
+    "High": 9.21,
+    "Medium": 10.39,
+    "Low": 9.86
+  },
+  "spearman_impact_vs_events": 0.019,
+  "headline_ring_m": 250,
+  "headline_real_pct": 31.0,
+  "headline_lift": 6.85
+}

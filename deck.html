@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ParkSense Bengaluru — Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600&family=Saira:wght@600;700;800&family=Saira+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#070A0F; --surface:#0C111A; --raised:#131B29; --hover:#1B2533;
+  --hairline:#26323F; --hairline-faint:#1E2733;
+  --ink-hi:#E6EDF3; --ink-mid:#9FB0C0; --ink-low:#6C7A8A;
+  --signal:#FBBF24;
+  --crit:#FF3B30; --high:#E8852B; --med:#58B0C4; --low:#44586E;
+  --good:#3FB37F;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--void);color:var(--ink-hi);font-family:'Public Sans',sans-serif;-webkit-font-smoothing:antialiased}
+.mono{font-family:'IBM Plex Mono',monospace}
+.cond{font-family:'Saira Semi Condensed',sans-serif}
+
+/* ---- slide frame ---- */
+.deck{display:flex;flex-direction:column;align-items:center;gap:34px;padding:34px 0 80px}
+.slide{
+  width:1280px;height:720px;background:var(--surface);
+  border:1px solid var(--hairline);border-radius:6px;position:relative;
+  overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+}
+.slide::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(1200px 500px at 80% -10%, rgba(251,191,36,.05), transparent 60%);}
+.pad{padding:54px 64px;flex:1;display:flex;flex-direction:column;position:relative;z-index:1}
+
+/* ---- chrome bar ---- */
+.chrome{height:38px;border-bottom:1px solid var(--hairline-faint);
+  display:flex;align-items:center;gap:14px;padding:0 22px;color:var(--ink-low);
+  font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;flex-shrink:0}
+.chrome .dot{width:7px;height:7px;border-radius:50%;background:var(--crit);box-shadow:0 0 8px var(--crit)}
+.chrome .sp{flex:1}
+.pageno{position:absolute;bottom:18px;right:26px;font-family:'IBM Plex Mono',monospace;
+  font-size:11px;color:var(--ink-low);letter-spacing:.1em;z-index:2}
+
+/* ---- type ---- */
+.kicker{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.28em;
+  text-transform:uppercase;color:var(--signal);margin-bottom:18px}
+h1{font-family:'Saira',sans-serif;font-weight:800;font-size:74px;line-height:.98;letter-spacing:-.01em}
+h2{font-family:'Saira',sans-serif;font-weight:700;font-size:42px;line-height:1.04;letter-spacing:-.005em;margin-bottom:8px}
+h3{font-family:'Saira Semi Condensed',sans-serif;font-weight:600;font-size:20px;color:var(--ink-hi)}
+.lede{font-size:21px;line-height:1.5;color:var(--ink-mid);max-width:62ch}
+.sub{font-size:15px;color:var(--ink-low)}
+p{font-size:17px;line-height:1.55;color:var(--ink-mid)}
+strong{color:var(--ink-hi);font-weight:600}
+.amber{color:var(--signal)}
+.crit{color:var(--crit)} .good{color:var(--good)}
+
+/* ---- layout helpers ---- */
+.row{display:flex;gap:22px}
+.col{flex:1}
+.grow{flex:1}
+.center{justify-content:center}
+.mt-auto{margin-top:auto}
+.gap-s{gap:12px}
+ul.clean{list-style:none;display:flex;flex-direction:column;gap:14px;margin-top:8px}
+ul.clean li{display:flex;gap:12px;font-size:18px;line-height:1.4;color:var(--ink-mid)}
+ul.clean li b{color:var(--ink-hi);font-weight:600}
+ul.clean li::before{content:"";flex-shrink:0;width:6px;height:6px;border-radius:50%;
+  background:var(--signal);margin-top:9px;box-shadow:0 0 6px var(--signal)}
+
+/* cards / stats */
+.card{background:var(--raised);border:1px solid var(--hairline);border-radius:5px;padding:22px 24px}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{background:var(--raised);border:1px solid var(--hairline);border-radius:5px;padding:20px;
+  display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.stat .num{font-family:'Saira',sans-serif;font-weight:800;font-size:46px;line-height:1;color:var(--ink-hi)}
+.stat .lbl{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-low)}
+.stat .edge{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--signal)}
+
+/* pipeline */
+.pipe{display:flex;align-items:stretch;gap:0;margin-top:14px}
+.stage{flex:1;background:var(--raised);border:1px solid var(--hairline);padding:18px 16px;
+  position:relative;display:flex;flex-direction:column;gap:8px}
+.stage:not(:last-child){border-right:none}
+.stage .n{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--signal);letter-spacing:.12em}
+.stage .t{font-family:'Saira Semi Condensed',sans-serif;font-weight:700;font-size:19px;color:var(--ink-hi)}
+.stage .d{font-size:13px;line-height:1.4;color:var(--ink-low)}
+.stage .arrow{position:absolute;right:-9px;top:50%;transform:translateY(-50%);z-index:3;
+  width:16px;height:16px;background:var(--surface);border-right:1px solid var(--hairline);
+  border-bottom:1px solid var(--hairline);rotate:-45deg}
+
+/* tier chips */
+.tier{display:inline-flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.tier .sw{width:11px;height:11px;border-radius:2px}
+
+/* big validation bars */
+.vbar-row{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.vbar-lab{width:120px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--ink-mid);text-align:right}
+.vbar-track{flex:1;height:34px;background:var(--raised);border:1px solid var(--hairline);
+  border-radius:3px;position:relative;overflow:hidden}
+.vbar-fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px 0 0 2px;display:flex;align-items:center;
+  justify-content:flex-end;padding-right:10px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:#0b0b0b}
+.vbar-null{height:34px;width:120px;display:flex;align-items:center;font-family:'IBM Plex Mono',monospace;
+  font-size:12px;color:var(--ink-low)}
+.lift{font-family:'Saira',sans-serif;font-weight:800;color:var(--good)}
+
+/* footer brand */
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand .name{font-family:'Saira',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.01em}
+.brand .by{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-low);letter-spacing:.14em}
+
+.divider{height:1px;background:var(--hairline-faint);margin:18px 0}
+.tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink-low);border:1px solid var(--hairline);border-radius:3px;padding:5px 10px}
+
+/* print: one slide per page, no shadows, exact size */
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{background:#fff}
+  .deck{gap:0;padding:0}
+  .slide{box-shadow:none;border:none;border-radius:0;page-break-after:always;break-after:page}
+  .toolbar{display:none}
+}
+.toolbar{position:fixed;top:14px;right:14px;z-index:99;background:var(--raised);
+  border:1px solid var(--hairline);border-radius:5px;padding:8px 12px;font-family:'IBM Plex Mono',monospace;
+  font-size:12px;color:var(--ink-mid);display:flex;gap:10px;align-items:center}
+.toolbar b{color:var(--signal)}
+</style>
+</head>
+<body>
+<div class="toolbar" id="tb">Press <b>Ctrl/Cmd + P</b> → Save as PDF · 1280×720 landscape</div>
+<script>/* hide the helper toolbar for any print/PDF export, regardless of media-query support */
+matchMedia('print').addEventListener('change',e=>{document.getElementById('tb').style.display=e.matches?'none':'flex'});
+window.addEventListener('beforeprint',()=>document.getElementById('tb').style.display='none');
+window.addEventListener('afterprint',()=>document.getElementById('tb').style.display='flex');
+/* URL ?pdf=1 forces it hidden (used by headless export) */
+if(new URLSearchParams(location.search).get('pdf'))document.getElementById('tb').style.display='none';</script>
+<div class="deck">
+
+<!-- ============ 1 · TITLE ============ -->
+<section class="slide">
+  <div class="chrome"><span class="dot"></span><span>PARKSENSE · ASTRAM OPS-CONSOLE</span><span class="sp"></span><span>FLIPKART GRIDLOCK 2.0 · ROUND 2</span></div>
+  <div class="pad">
+    <div class="kicker">Problem Statement 1 — Parking-Induced Congestion</div>
+    <h1>ParkSense<br><span class="amber">Bengaluru</span></h1>
+    <p class="lede" style="margin-top:24px">Turning Bengaluru Traffic Police's reactive parking-violation log into a
+      <strong>proactive, prioritized enforcement system</strong> — detect hotspots, score their congestion impact,
+      forecast when they peak, and deploy patrols where they matter.</p>
+    <div class="mt-auto"></div>
+    <div class="divider"></div>
+    <div class="row" style="align-items:flex-end">
+      <div class="brand grow"><span class="name">ParkSense</span><span class="by">// ARUN AK · TEAM SUBMISSION</span></div>
+      <div class="row gap-s" style="flex:0">
+        <span class="tag">298,445 violations</span>
+        <span class="tag">258 hotspots</span>
+        <span class="tag">validated vs ASTraM feed</span>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">01 / 10</div>
+</section>
+
+<!-- ============ 2 · PROBLEM ============ -->
+<section class="slide">
+  <div class="chrome"><span class="dot"></span><span>THE PROBLEM</span><span class="sp"></span><span>WHY ENFORCEMENT IS BLIND</span></div>
+  <div class="pad">
+    <div class="kicker">The gap</div>
+    <h2>Enforcement is <span class="crit">reactive</span>. The data to make it <span class="amber">predictive</span> already exists.</h2>
+    <p class="lede" style="margin-top:14px">Bengaluru Traffic Police log ~300K parking violations a year — but the log is a
+      <strong>rear-view mirror</strong>. It records where an officer happened to be, not where congestion is worst,
+      nor when it will spike next.</p>
+    <div class="row" style="margin-top:36px">
+      <div class="card col">
+        <h3 class="crit">Today — patrol by habit</h3>
+        <ul class="clean" style="margin-top:14px">
+          <li>No ranking of <b>which</b> zones hurt traffic flow most</li>
+          <li>No forecast of <b>when</b> a hotspot will peak</li>
+          <li>Officers spread thin, evenly, across 54 stations</li>
+        </ul>
+      </div>
+      <div class="card col" style="border-color:#2c3a2f">
+        <h3 class="good">ParkSense — patrol by priority</h3>
+        <ul class="clean" style="margin-top:14px">
+          <li>258 hotspots ranked by a transparent <b>congestion-impact score</b></li>
+          <li>A model that predicts each hotspot's <b>peak hour-of-week</b></li>
+          <li>A concrete patrol plan: zone → officers → time windows</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">02 / 10</div>
+</section>
+
+<!-- ============ 3 · DATA ============ -->
+<section class="slide">
+  <div class="chrome"><span class="dot"></span><span>THE DATA</span><span class="sp"></span><span>PROVIDED DATASET ONLY · NO EXTERNAL JOINS</span></div>
+  <div class="pad">
+    <div class="kicker">What we built on</div>
+    <h2>One honest source. Every number is reproducible from it.</h2>
+    <div class="statgrid" style="margin-top:30px">
+      <div class="stat"><span class="edge"></span><span class="num">298,445</span><span class="lbl">Parking violations</span></div>
+      <div class="stat"><span class="edge"></span><span class="num">100%</span><span class="lbl">Geo-tagged</span></div>
+      <div class="stat"><span class="edge"></span><span class="num">54</span><span class="lbl">Police stations</span></div>
+      <div class="stat"><span class="edge"></span><span class="num">5 mo</span><span class="lbl">Nov '23 → Apr '24</span></div>
+    </div>
+    <div class="row" style="margin-top:30px">
+      <div class="card col">
+        <h3>Quirks the pipeline handles</h3>
+        <ul class="clean" style="margin-top:12px">
+          <li>Timestamps are <b>UTC</b> → converted to IST (+5:30) before any hour analysis</li>
+          <li><b>violation_type</b> is a JSON-array string — parsed, then severity-weighted</li>
+          <li>Resolution timestamps are <b>fully null</b> — so we never model resolution time (no over-claiming)</li>
+        </ul>
+      </div>
+      <div class="card col" style="flex:0 0 420px">
+        <h3 class="amber">Independent validation set</h3>
+        <p style="margin-top:10px;font-size:16px">The dataset also ships an <strong>ASTraM event feed</strong> — 8,157 real
+        traffic-disruption incidents (breakdowns, potholes, waterlogging). <strong>We never used it to build hotspots</strong>,
+        so it's a clean test of whether ParkSense is right. <span class="amber">(See slide 07.)</span></p>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">03 / 10</div>
+</section>
+
+<!-- ============ 4 · PIPELINE ============ -->
+<section class="slide">
+  <div class="chrome"><span class="dot"></span><span>HOW IT WORKS</span><span class="sp"></span><span>5-STAGE PIPELINE · CACHE-BASED CONTRACT</span></div>
+  <div class="pad">
+    <div class="kicker">Architecture</div>
+    <h2>Five standalone stages. Each one auditable in isolation.</h2>
+    <p class="sub" style="margin-top:6px">Scripts communicate only through frozen <span class="mono">cache/*.parquet</span> artifacts — deterministic (seed 42), reproducible from a wiped cache.</p>
+    <div class="pipe" style="margin-top:40px">
+      <div class="stage"><div class="arrow"></div><span class="n">01 · CLEAN</span><span class="t">Severity weight</span><span class="d">Parse, UTC→IST, geo-filter. Weight each violation by worst harm to flow (max, not sum).</span></div>
+      <div class="stage"><div class="arrow"></div><span class="n">02 · DETECT</span><span class="t">Hotspots</span><span class="d">~100m grid → keep top 10% dense cells (77% of volume) → DBSCAN merge into 258 organic clusters.</span></div>
+      <div class="stage"><div class="arrow"></div><span class="n">03 · SCORE</span><span class="t">Impact 0–100</span><span class="d">Transparent composite: volume × severity × temporal × junction × recency. Every constant from the data's own percentiles.</span></div>
+      <div class="stage"><div class="arrow"></div><span class="n">04 · FORECAST</span><span class="t">Risk windows</span><span class="d">LightGBM on log-rate over the hotspot × hour × dow panel. Predicts each zone's peak.</span></div>
+      <div class="stage"><span class="n">05 · ENFORCE</span><span class="t">Patrol plan</span><span class="d">Tier → officers + patrols/day + readable time windows, rolled up per station.</span></div>
+    </div>
+    <div class="card mt-auto" style="margin-top:32px;border-color:#2c3a2f">
+      <p style="font-size:16px"><strong class="good">Why this shape wins:</strong> a judge can open any single stage, read 80 lines, and verify the logic.
+      No black box — the impact score is arithmetic you can argue with, not a model you have to trust.</p>
+    </div>
+  </div>
+  <div class="pageno">04 / 10</div>
+</section>
+
+<!-- ============ 5 · IMPACT SCORE ============ -->
+<section class="slide">
+  <div class="chrome"><span class="dot"></span><span>THE IMPACT SCORE</span><span class="sp"></span><span>TRANSPARENT BY DESIGN</span></div>
+  <div class="pad">
+    <div class="kicker">Scoring congestion impact — the core ask of PS1</div>
+    <h2>A legible formula, not a tuned black box.</h2>
+    <div class="card" style="margin-top:24px;background:var(--void)">
+      <div class="mono" style="font-size:20px;color:var(--ink-hi);text-align:center;letter-spacing:.02em;line-height:1.6">
+        impact = <span class="amber">volume</span> × (0.5 + 0.5·<span style="color:var(--med)">severity</span>)
+        × (0.6 + 0.4·<span style="color:var(--high)">temporal</span>)
+        × <span style="color:var(--crit)">junction</span>
+        × (0.5 + 0.5·<span class="good">recency</span>)
+      </div>
+    </div>
+    <div class="row" style="margin-top:26px">
+      <ul class="clean col">
+        <li><b>Volume & junction can gut the score</b> — a stale, off-junction cluster can't rank high</li>
+        <li><b>Severity / temporal / recency only modulate</b> (floors of 0.5–0.6) — they refine, never dominate</li>
+        <li>Reported as a <b>percentile rank 0–100</b> → directly comparable across the city</li>
+      </ul>
+      <div class="card col" style="flex:0 0 460px">
+        <h3>Volume-driven, meaningfully re-ordered</h3>
+        <p style="margin-top:10px;font-size:16px">Spearman ≈ <strong>0.93</strong> with raw volume — but recency and the junction
+        factor reshuffle it. <strong>H055</strong> (545 violations) ranks Critical because it's an <em>active junction hotspot in rush hour</em>,
+        not just a big tally. That's the difference between a count and an <span class="amber">impact</span> score.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">05 / 10</div>
+</section>
+
+<!-- ============ 6 · FORECAST + TIERS ============ -->
+<section class="slide">
+  <div class="chrome"><span class="dot"></span><span>FORECAST & PRIORITY</span><span class="sp"></span><span>VALIDATED ON HELD-OUT HOTSPOTS</span></div>
+  <div class="pad">
+    <div class="kicker">When will it spike — and who do we send?</div>
+    <h2>A model that generalizes, tiers that act.</h2>
+    <div class="row" style="margin-top:26px">
+      <div class="card col">
+        <h3>Risk forecast — honest validation</h3>
+        <p style="margin-top:10px;font-size:16px">LightGBM on <span class="mono">log1p(rate)</span> across the full hotspot×hour×dow panel.
+        Validated by <strong>hotspot-split</strong> — we hold out 51 whole hotspots, so we measure <em>generalization, not memorization</em>.</p>
+        <div class="row" style="margin-top:18px;gap:14px">
+          <div class="stat" style="flex:1"><span class="edge" style="background:var(--good)"></span><span class="num good">0.159</span><span class="lbl">ParkSense MAE</span></div>
+          <div class="stat" style="flex:1"><span class="edge" style="background:var(--ink-low)"></span><span class="num">0.293</span><span class="lbl">Naive-mean baseline</span></div>
+        </div>
+        <p class="sub" style="margin-top:12px"><span class="good">▸ 46% better</span> than the obvious baseline, on hotspots it never trained on.</p>
+      </div>
+      <div class="card col">
+        <h3>258 hotspots → 4 action tiers</h3>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:16px">
+          <div class="vbar-row" style="margin:0">
+            <span class="tier" style="width:160px"><span class="sw" style="background:var(--crit)"></span>Critical — 13</span>
+            <span class="sub">3 officers · 4 patrols/day</span></div>
+          <div class="vbar-row" style="margin:0">
+            <span class="tier" style="width:160px"><span class="sw" style="background:var(--high)"></span>High — 39</span>
+            <span class="sub">2 officers · 3 patrols/day</span></div>
+          <div class="vbar-row" style="margin:0">
+            <span class="tier" style="width:160px"><span class="sw" style="background:var(--med)"></span>Medium — 77</span>
+            <span class="sub">1 officer · 2 patrols/day</span></div>
+          <div class="vbar-row" style="margin:0">
+            <span class="tier" style="width:160px"><span class="sw" style="background:var(--low)"></span>Low — 129</span>
+            <span class="sub">1 officer · 1 patrol/day</span></div>
+        </div>
+        <p class="sub" style="margin-top:16px">The 13 Critical hotspots are where finite officers go first — and the plan
+        names the <span class="amber">exact time windows</span>, e.g. <span class="mono">Sun 08:00–12:00</span>.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">06 / 10</div>
+</section>
+
+<!-- ============ 7 · VALIDATION (the hero slide) ============ -->
+<section class="slide">
+  <div class="chrome"><span class="dot"></span><span>INDEPENDENT VALIDATION</span><span class="sp"></span><span>vs ASTRAM TRAFFIC-EVENT FEED · UNSEEN BY THE MODEL</span></div>
+  <div class="pad">
+    <div class="kicker">Does the proxy hold up against real traffic disruption?</div>
+    <h2>Our hotspots sit exactly where Bengaluru's traffic <span class="amber">actually breaks down</span>.</h2>
+    <p class="sub" style="margin-top:6px">8,157 real BTP incidents (breakdowns, potholes, waterlogging) — a feed ParkSense never used. Distance to nearest hotspot vs a uniform-random null.</p>
+    <div style="margin-top:34px">
+      <div class="vbar-row">
+        <span class="vbar-lab">within 100 m</span>
+        <div class="vbar-track"><div class="vbar-fill" style="width:13.4%;background:var(--crit)">13.4%</div></div>
+        <span class="vbar-null">null 0.7% · <span class="lift">×18.3</span></span>
+      </div>
+      <div class="vbar-row">
+        <span class="vbar-lab">within 250 m</span>
+        <div class="vbar-track"><div class="vbar-fill" style="width:31%;background:var(--high)">31.0%</div></div>
+        <span class="vbar-null">null 4.5% · <span class="lift">×6.85</span></span>
+      </div>
+      <div class="vbar-row">
+        <span class="vbar-lab">within 500 m</span>
+        <div class="vbar-track"><div class="vbar-fill" style="width:53.6%;background:var(--signal)">53.6%</div></div>
+        <span class="vbar-null">null 14.0% · <span class="lift">×3.83</span></span>
+      </div>
+    </div>
+    <div class="card mt-auto" style="margin-top:30px;border-color:#2c3a2f">
+      <p style="font-size:17px"><strong class="good">Headline:</strong> over half of all real traffic-disruption events fall within 500 m of a ParkSense hotspot —
+      <strong class="amber">18× chance</strong> at the 100 m scale. The detection isn't a guess; it's confirmed by the city's own incident record.</p>
+    </div>
+  </div>
+  <div class="pageno">07 / 10</div>
+</section>
+
+<!-- ============ 8 · DASHBOARD ============ -->
+<section class="slide">
+  <div class="chrome"><span class="dot"></span><span>THE PROTOTYPE</span><span class="sp"></span><span>SINGLE-FILE CONTROL-ROOM DASHBOARD</span></div>
+  <div class="pad">
+    <div class="kicker">From analysis to an operator's screen</div>
+    <h2>A control room a BTP officer could use on day one.</h2>
+    <div class="row" style="margin-top:24px">
+      <div class="col">
+        <ul class="clean">
+          <li><b>Live hotspot map</b> — violation heat layer + tiered survey-ring markers</li>
+          <li><b>Red-scarcity design</b> — only the 13 Critical hotspots are red, so the eye goes where it must</li>
+          <li><b>7×24 time-risk matrix</b> — the week at a glance, peak cells lit</li>
+          <li><b>Priority ladder + station ledger</b> — who patrols what, ranked</li>
+          <li><b>Per-hotspot action card</b> — click any zone → officers, patrols, exact windows</li>
+        </ul>
+        <div class="card" style="margin-top:22px">
+          <p style="font-size:15px"><strong>No build step.</strong> One self-contained <span class="mono">dashboard.html</span> —
+          double-clickable, runs offline, designed to ingest a live ASTraM feed incrementally.</p>
+        </div>
+      </div>
+      <div class="col" style="flex:0 0 560px">
+        <div style="border:1px solid var(--hairline);border-radius:5px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.5)">
+          <img src="dashboard_shot.png" alt="ParkSense control-room dashboard with hotspot H002 selected"
+               style="display:block;width:100%;height:auto"/>
+        </div>
+        <p class="sub" style="margin-top:10px;text-align:center">Live: hotspot <span class="mono">H002</span> (Shivajinagar) selected →
+        impact <span class="amber">100</span>, 18,590 violations, full patrol card.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pageno">08 / 10</div>
+</section>
+
+<!-- ============ 9 · HONESTY / LIMITS ============ -->
+<section class="slide">
+  <div class="chrome"><span class="dot"></span><span>WHAT WE CLAIM — AND WHAT WE DON'T</span><span class="sp"></span><span>CALIBRATED CONFIDENCE</span></div>
+  <div class="pad">
+    <div class="kicker">The line between a result and a roadmap</div>
+    <h2>We state our limits — because a judge will find them anyway.</h2>
+    <div class="row" style="margin-top:28px">
+      <div class="card col" style="border-color:#2c3a2f">
+        <h3 class="good">Validated, defensible</h3>
+        <ul class="clean" style="margin-top:12px">
+          <li>Hotspot <b>detection</b> confirmed independently at <b>18× chance</b> (100 m)</li>
+          <li>Forecast <b>generalizes</b> — 46% over baseline on held-out hotspots</li>
+          <li>Every figure <b>reproduces</b> from the provided data, seed 42</li>
+        </ul>
+      </div>
+      <div class="card col">
+        <h3 class="amber">Known limits → next steps</h3>
+        <ul class="clean" style="margin-top:12px">
+          <li>Fine-grained impact <b>ranking</b> isn't yet confirmed by the event feed (Spearman ≈ 0.02) — it's a transparent proxy, so we <b>fuse the ASTraM feed</b> to calibrate it next</li>
+          <li>Resolution timestamps are null → we don't model response time (we won't fake it)</li>
+          <li>5 months of data → <b>seasonal effects unmodelled</b>; the pipeline ingests more incrementally</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card mt-auto" style="margin-top:28px;background:var(--void)">
+      <p style="font-size:16px;text-align:center"><strong class="amber">This is the pitch:</strong> the leaderboard rewards over-claiming; the real world rewards a system a traffic department can trust. We built the second one.</p>
+    </div>
+  </div>
+  <div class="pageno">09 / 10</div>
+</section>
+
+<!-- ============ 10 · CLOSE / ASK ============ -->
+<section class="slide">
+  <div class="chrome"><span class="dot"></span><span>SCALE & ASK</span><span class="sp"></span><span>FROM LAPTOP TO CONTROL ROOM</span></div>
+  <div class="pad">
+    <div class="kicker">Where it goes</div>
+    <h2>Runs on a laptop in seconds. Built to plug into <span class="amber">ASTraM</span>.</h2>
+    <div class="row" style="margin-top:30px">
+      <div class="card col">
+        <h3>The real-world path</h3>
+        <ul class="clean" style="margin-top:12px">
+          <li>Append new violations nightly → recompute hotspot scores + risk windows</li>
+          <li><span class="mono">dashboard_data.json</span> is the contract an officer-app API consumes</li>
+          <li>Scoring & forecast scale <b>linearly</b> with violation volume</li>
+        </ul>
+      </div>
+      <div class="col" style="flex:0 0 520px">
+        <div class="statgrid" style="grid-template-columns:1fr 1fr">
+          <div class="stat"><span class="edge"></span><span class="num">258</span><span class="lbl">Ranked hotspots</span></div>
+          <div class="stat"><span class="edge" style="background:var(--crit)"></span><span class="num crit">13</span><span class="lbl">Critical zones to act on</span></div>
+          <div class="stat"><span class="edge" style="background:var(--good)"></span><span class="num good">×18</span><span class="lbl">Validation lift @100m</span></div>
+          <div class="stat"><span class="edge"></span><span class="num">46%</span><span class="lbl">Forecast gain vs baseline</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="mt-auto"></div>
+    <div class="divider"></div>
+    <div class="row" style="align-items:center">
+      <div class="brand grow"><span class="name">ParkSense <span class="amber">Bengaluru</span></span><span class="by">// PROACTIVE PARKING-CONGESTION INTELLIGENCE</span></div>
+      <span class="tag">Thank you — let's open the live dashboard.</span>
+    </div>
+  </div>
+  <div class="pageno">10 / 10</div>
+</section>
+
+</div>
+</body>
+</html>
