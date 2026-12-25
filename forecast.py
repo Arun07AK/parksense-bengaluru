@@ -12,7 +12,8 @@ hotspot become its recommended patrol windows.
 
 Why a model and not just the raw histogram: the model smooths sparse cells,
 borrows strength across similar hotspots, and yields a calibrated intensity
-surface we can rank. We validate it against a naive per-hotspot-hour mean.
+surface we can rank. We validate it against one city-wide mean; baselines.py
+compares it with harder rules.
 
 Output: cache/risk_windows.parquet  (hotspot_id, hour, dow, pred_intensity)
 
@@ -106,7 +107,8 @@ def main():
     model.fit(Xtr, ytr, categorical_feature=["h_idx"])
 
     pred_va = model.predict(Xva)
-    # baseline: predict each hotspot's overall mean log-rate
+    # baseline: held-out hotspots have no mean in the training data, so every
+    # one of them gets the same city-wide mean
     base = panel.loc[~is_val].groupby("h_idx")["rate"].mean()
     base_pred = np.log1p(panel.loc[is_val, "h_idx"].map(base)
                          .fillna(panel.loc[~is_val, "rate"].mean()).to_numpy())
