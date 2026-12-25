@@ -142,6 +142,9 @@ body{
 #map{grid-area:map; position:relative; background:#060a10; overflow:hidden}
 #map::before{content:""; position:absolute; inset:0; z-index:550; pointer-events:none;
   background:radial-gradient(120% 110% at 50% 42%, transparent 52%, rgba(3,6,10,.55) 100%)}
+#map .map-off{position:absolute; inset:0; z-index:570; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:10px; padding:0 max(24px,calc(50% - 210px)); text-align:center; font-size:13px; line-height:1.55; color:var(--ink-mid)}
+#map .map-off b{font-size:16px; font-weight:500; color:var(--ink-hi)}
 #map::after{content:""; position:absolute; inset:0; z-index:560; pointer-events:none; box-shadow:inset 0 0 0 1px var(--hairline-faint)}
 .leaflet-container{background:#060a10; font-family:'IBM Plex Mono',monospace; outline:none}
 .leaflet-tile-pane{filter:saturate(0.35) brightness(0.65) contrast(1.05)}
@@ -400,7 +403,9 @@ const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const SIGNAL='#FBBF24';
 const CITY_ZOOM=12;          /* <= this = city scale: heat dominates, only Critical rings */
 
-let DATA=null, MAP, MARKERS=L.layerGroup(), GRAT=L.layerGroup(), HEAT=null, LOCK=null;
+/* Leaflet and its heat layer come from a CDN. Without them there is no map, but everything else must work. */
+const HAS_MAP = typeof L!=='undefined' && !!L.heatLayer;
+let DATA=null, MAP, MARKERS, GRAT, HEAT=null, LOCK=null;
 let ACTIVE_TIERS=new Set(TIER_ORDER), ACTIVE_STATION=null, SELECTED=null;
 let DISPATCH={}, AVL={};      /* operator local state */
 let MAXVOL=1, MARK_INDEX={};
@@ -479,6 +484,13 @@ function runCalibration(win){
 
 /* ===== map ===== */
 function initMap(){
+  if(!HAS_MAP){
+    const msg=document.createElement('div'); msg.className='map-off'; msg.setAttribute('role','status');
+    msg.innerHTML='<b>Map not available</b>The map library could not be loaded. Check the internet connection and reload the page. The lists, the time-risk matrix and the patrol plans work without it.';
+    document.getElementById('map').appendChild(msg);
+    return;
+  }
+  MARKERS=L.layerGroup(); GRAT=L.layerGroup();
   MAP=L.map('map',{zoomControl:true,attributionControl:false,zoomSnap:.5,minZoom:10,maxZoom:18}).setView([12.972,77.594],12);
   L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd'}).addTo(MAP);
   GRAT.addTo(MAP); MARKERS.addTo(MAP);
@@ -536,9 +548,8 @@ function visibleHotspots(){
   return DATA.hotspots.filter(h=>ACTIVE_TIERS.has(h.tier) && (!ACTIVE_STATION||h.dom_station===ACTIVE_STATION));
 }
 
-function refresh(){
+function drawHotspots(hs){
   const z=MAP.getZoom(), cityScale = z<=CITY_ZOOM;
-  let hs=visibleHotspots();
   const onMap = cityScale ? hs.filter(h=>h.tier==='Critical') : hs;
 
   /* heat: keyed to cutoffs; stronger at city scale, faded on zoom-in / selection */
@@ -569,6 +580,11 @@ function refresh(){
     m.on('click',()=>select(h.hotspot_id));
     MARKERS.addLayer(m); MARK_INDEX[h.hotspot_id]=m;
   });
+}
+
+function refresh(){
+  const hs=visibleHotspots();
+  if(HAS_MAP) drawHotspots(hs);
 
   document.getElementById('scopeCount').textContent=hs.length;
   document.getElementById('mapScope').firstChild.textContent=
@@ -619,7 +635,7 @@ function renderStations(){
   });
 }
 function panToStation(){
-  if(!ACTIVE_STATION) return;
+  if(!HAS_MAP || !ACTIVE_STATION) return;
   const hs=DATA.hotspots.filter(h=>h.dom_station===ACTIVE_STATION);
   if(!hs.length) return;
   const b=L.latLngBounds(hs.map(h=>[h.lat,h.lon]));
@@ -708,9 +724,11 @@ function renderLadder(hs){
 function select(id){
   SELECTED=id;
   const h=DATA.hotspots.find(x=>x.hotspot_id===id); if(!h) return;
-  MAP.panTo([h.lat,h.lon],{animate:true,duration:.22});
-  /* registration lock */
-  fireLock(h);
+  if(HAS_MAP){
+    MAP.panTo([h.lat,h.lon],{animate:true,duration:.22});
+    /* registration lock */
+    fireLock(h);
+  }
   document.querySelectorAll('.lrow').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
   refresh();
   renderDetail(h);
